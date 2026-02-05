@@ -1,0 +1,225 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:easy_localization/easy_localization.dart';
+/// Settings Page
+class SettingsPage extends ConsumerWidget {
+  const SettingsPage({super.key});
+
+  String _getCurrentLanguageName(BuildContext context) {
+    final locale = context.locale;
+    switch (locale.languageCode) {
+      case 'tr':
+        return 'language_turkish'.tr();
+      case 'en':
+        return 'language_english'.tr();
+      case 'de':
+        return 'language_german'.tr();
+      default:
+        return 'language_turkish'.tr();
+    }
+  }
+
+  void _showLanguageDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('select_language'.tr()),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Text('🇹🇷', style: TextStyle(fontSize: 24)),
+              title: const Text('Türkçe'),
+              onTap: () {
+                context.setLocale(const Locale('tr', 'TR'));
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: const Text('🇬🇧', style: TextStyle(fontSize: 24)),
+              title: const Text('English'),
+              onTap: () {
+                context.setLocale(const Locale('en', 'US'));
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: const Text('🇩🇪', style: TextStyle(fontSize: 24)),
+              title: const Text('Deutsch'),
+              onTap: () {
+                context.setLocale(const Locale('de', 'DE'));
+                Navigator.pop(context);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+  const SettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('settings'.tr()),
+      ),
+      body: ListView(
+        children: [
+          // Theme Section
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'Görünüm',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+          ),
+          const ThemeSettingTile(),
+
+          const Divider(),
+
+          // Language Section
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'Dil',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.language),
+            title: Text('language'.tr()),
+            subtitle: Text(_getCurrentLanguageName(context)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              _showLanguageDialog(context);
+            },
+          ),
+
+          const Divider(),
+
+          // About Section
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'Hakkında',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: const Text('Versiyon'),
+            subtitle: const Text('1.0.0'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.description),
+            title: const Text('Lisans'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              // TODO: Show licenses
+            },
+          ),
+
+          const Divider(),
+
+          // Data Section
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'Veri',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.delete_sweep, color: Colors.red),
+            title: const Text('Tüm Verileri Temizle',
+                style: TextStyle(color: Colors.red)),
+            onTap: () async {
+              final confirm = await showDialog<bool>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('Tüm Verileri Temizle'),
+                  content: const Text(
+                      'Tüm uygulamalar, favoriler ve ayarlar silinecek. Emin misiniz?'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('İptal'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Temizle',
+                          style: TextStyle(color: Colors.red)),
+                    ),
+                  ],
+                ),
+              );
+
+              if (confirm == true) {
+                try {
+                  final storageService = StorageService();
+                  await storageService.clearAll();
+                  final localDataSource = LocalDataSource();
+                  await localDataSource.clearAll();
+                  
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('data_cleared'.tr())),
+                    );
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('error'.tr())),
+                    );
+                  }
+                }
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Theme Setting Tile
+class ThemeSettingTile extends ConsumerWidget {
+  const ThemeSettingTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currentTheme = ref.watch(themeControllerProvider);
+    
+    return ListTile(
+      leading: const Icon(Icons.palette),
+      title: Text('theme'.tr()),
+      trailing: DropdownButton<ThemeMode>(
+        value: currentTheme,
+        underline: const SizedBox(),
+        items: [
+          DropdownMenuItem(
+            value: ThemeMode.system,
+            child: Text('theme_system'.tr()),
+          ),
+          DropdownMenuItem(
+            value: ThemeMode.light,
+            child: Text('theme_light'.tr()),
+          ),
+          DropdownMenuItem(
+            value: ThemeMode.dark,
+            child: Text('theme_dark'.tr()),
+          ),
+        ],
+        onChanged: (ThemeMode? mode) {
+          if (mode != null) {
+            ref.read(themeControllerProvider.notifier).setTheme(mode);
+          }
+        },
+      ),
+    );
+  }
+}
